@@ -1,6 +1,6 @@
 # 检索输出与可选区域定位
 
-状态：本地核心库与CLI的输出版本、bbox投影和分页预算修正已实现；核心全包test/vet/race及CLI test/vet通过，真实官方PDF compact实验也已完成。独立库与CLI保持 `doc-library/1` 默认；compare-host计划单独以v2作为宿主集成默认，两者默认值不互相改变。compare-host仍在其仓库联调，固定远程依赖尚未发布，本文不声称host接线或remote依赖已验收。
+状态：本地核心库与CLI的输出版本、bbox投影和分页预算修正已实现；核心全包test/vet/race及CLI test/vet通过，真实官方PDF compact实验也已完成。独立库与CLI保持 `doc-library/1` 默认；compare-figure单独以v2作为宿主集成默认，两者默认值不互相改变。实现提交ce677c8已获用户授权推送，compare-figure固定远程依赖后，生产构建、可移动源码Skill独立构建及包内检索/精读、v1覆盖与v2区域开关均已验收；未创建标签或Release。
 
 ## 目标与边界
 
@@ -91,6 +91,6 @@ PDF提取依赖 `pdftotext -bbox-layout`，段落分列、相邻命中合并和�
 
 ## 集成状态与验证
 
-本地doc-library Go API/CLI输出版本、请求/config/flag覆盖和分页语义已实现；CLI回归与vet通过，核心全包test/vet/race通过。独立库/CLI仍默认v1，配置或请求可选v2。compare-host的默认v2属于宿主自己的集成选择，不改变库默认；compare-host仍在另一仓库联调，固定远程依赖尚未发布，不能据本地实验声称其固定依赖或打包Skill已验证。
+本地doc-library Go API/CLI输出版本、请求/config/flag覆盖和分页语义已实现；CLI回归与vet通过，核心全包test/vet/race通过。独立库/CLI仍默认v1，配置或请求可选v2。compare-figure的默认v2属于宿主自己的集成选择，不改变库默认；固定远程提交与独立源码Skill已通过构建及真实查询验收。
 
 本地验收覆盖：v1旧响应形态；v2正文唯一、正常查询无cache、默认无bbox；bbox仅按需输出bbox_pct；JSON/JSONL省略、null、true、false及版本0继承；图片渲染与bbox投影独立；纯展示切换保持内容、排序、合并、frequency与cache身份；预算早停的next_offset及snippet截断/分页区分；read/view/list/find/frequent/status/index的wire投影。

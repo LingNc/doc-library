@@ -69,7 +69,7 @@ build/doc-library --mode schema
 
 也支持包装形式 `{"request_id":"task-1","arguments":{...}}`，响应保留request_id以配对请求。请求JSON字段覆盖已传CLI默认参数，未提供的字段沿用CLI参数；显式false和0不能被当成缺字段丢弃。未知字段或同一次输入中紧跟第二个JSON值会拒绝。请求中只放检索参数；资料授权、缓存目录和源配置由CLI/config指定，不由检索请求自由切换到其他宿主目录。
 
-本地Go API/CLI已实现并通过回归：独立库及CLI默认v1，调用方可配置/请求v2；核心全包test/vet/race和CLI test/vet通过，真实PDF响应及区域渲染实验记录见[输出设计](output-design.md)。compare-host计划单独默认v2，不改变库/CLI默认；宿主仍在其仓库联调，固定远程依赖尚未发布。以下请求优先级和wire细节已在本地实现验证，宿主固定依赖的接线尚不在本地验收结论内。
+本地Go API/CLI已实现并通过回归：独立库及CLI默认v1，调用方可配置/请求v2；核心全包test/vet/race和CLI test/vet通过，真实PDF响应及区域渲染实验记录见[输出设计](output-design.md)。compare-figure已单独默认v2，不改变库/CLI默认；固定远程提交和可移动源码Skill独立构建、真实检索及覆盖参数均已验收。
 
 CLI常规选项包括 `--query/--source/--doc`、`--kind/--ext`、`--match/--regex/--case-sensitive`、`--limit/--offset`、`--snippet-chars/--max-chars`、`--start-line/--end-line`、`--page/--region/--dpi/--out` 及频次/图片相关选项。`--max-chars` 限制结果正文字符数，不限制整个JSON大小。输出格式用 `--output-version=1|2` 选择；程序自身版本仍由 `--version` 显示。`--include-bbox=true|false` 仅用于显式覆盖坐标输出；裸 `--include-bbox` 等同true。该开关不启用PDF提取或图片渲染。默认输出版本仍为v1以保持既有调用兼容；新紧凑调用须显式请求v2。
 

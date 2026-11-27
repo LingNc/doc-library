@@ -4,7 +4,7 @@
 
 核心为独立 Go 库，CLI 调用同一实现。复用并泛化 compare-figure 的段落读取、PDF 定位和高频片段能力，不要求绘图会话、模型密钥或上传文档。原始文档内容只读，索引和使用频次存入配置的缓存目录。
 
-提供 `search/read/view/list/find/grep/frequent`，另有 `index/status/schema`。支持多来源、类型过滤、正则、匹配方式、结果数量和正文预算；响应带定位与截断信息，显式查看时才生成图像。独立Go库/CLI支持v1兼容默认和显式v2紧凑wire响应，bbox按需输出；本地API、CLI和真实PDF实验已验证。compare-host计划单独默认v2，仍在其仓库联调，固定远程依赖尚未发布。
+提供 `search/read/view/list/find/grep/frequent`，另有 `index/status/schema`。支持多来源、类型过滤、正则、匹配方式、结果数量和正文预算；响应带定位与截断信息，显式查看时才生成图像。独立Go库/CLI支持v1兼容默认和显式v2紧凑wire响应，bbox按需输出；本地API、CLI和真实PDF实验已验证。compare-figure 已单独默认v2，并通过固定远程提交接入和独立源码包构建、查询验收。
 
 ## 快速开始
 
@@ -48,7 +48,7 @@ testdata/             测试资料约定
 build/                本机构建、缓存、验收报告和预览（不入 Git）
 ```
 
-Go 包导入路径为 `doc-library/pkg/doclibrary`，包名 `doclibrary`。当前为本地独立项目，尚未发布；跨项目使用源码或本地 `replace`，远程 Go 模块路径需在发布时确定。
+Go 包导入路径为 `doc-library/pkg/doclibrary`，包名 `doclibrary`。仓库为 [LingNc/doc-library](https://github.com/LingNc/doc-library)，尚未创建版本标签。跨项目可保持 `require doc-library v0.0.0`，并用固定远程替换 `replace doc-library => github.com/LingNc/doc-library v0.0.0-20261127125450-ce677c8064e7`；正式分发不要依赖相邻源码目录。
 
 ## 文档与边界
 
