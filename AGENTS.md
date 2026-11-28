@@ -10,7 +10,7 @@
 
 ## 状态速览
 
-项目已按AGENTS_TEMPLATE创建并初始化独立Git仓库。通用核心、CLI及公开API回归已完成：全仓go test、go vet、go test -race通过，Linux构建和Windows amd64交叉编译通过（Windows未实际运行）。真实三资料整轮验收静态12项、运行27项共39项通过；231文件重复index全部命中，实际PDF区域已查看。尚未发布或推送。
+项目已按AGENTS_TEMPLATE创建并初始化独立Git仓库。通用核心、CLI及公开API回归已完成：全仓go test、go vet、go test -race通过，Linux构建和Windows amd64交叉编译通过（Windows未实际运行）。真实三资料整轮验收静态12项、运行27项共39项通过；231文件重复index全部命中，实际PDF区域已查看。共享经验功能已在本轮用户明确选择“允许推送并完成接入”后推送现有origin/main至232d27c（核心b132bd3），未打标签或发Release；该次授权不改变未来默认仅本地提交规则。
 
 ### 任务目标
 
@@ -31,6 +31,8 @@
 - 仅本地新增Git提交，不amend、不配置远端、不推送或发版。完成前实际测试、查看PDF裁图并更新README/本文件；不以编译成功替代缓存/边界/定位验收。
 
 ### 当前进度
+
+- 本轮共享经验代码/说明b132bd3、232d27c已获明确授权推送，compare-figure正式固定remote pseudo v0.0.0-20261128105755-232d27c81bf4并真实下载/构建成功；Go公共sum服务返回其连接GitHub失败的404，单次GOPROXYdirect/GOSUMDBoff下载，已将47个模块文件逐字节与已发布Git提交核对一致并记录h1。正式依赖无相邻replace，独立导出验收由宿主记录；不把Git内容核验称sumdb成功。后续默认仍需新授权才能推送。
 
 - 笔记写入能力已实现并冻结为 `doc-library-notes/1`：Source.notes_dir为空时只读，非空时仅授权源根内通过include/exclude/extensions的Markdown CRUD。Go API `Library.Note`/独立`NoteSchema`与CLI `doc-library note`共用实现；revision SHA-256防陈旧覆盖，软删除保留`.history`归档/墓碑。笔记是共享本地目录内容，无所有者认证或远程用户隔离；列表不含正文，保存不提升检索频次。README、调用契约、经验笔记指南及独立YAML配置示例已同步。验收范围：全仓`go test ./...`与`go vet ./...`、核心包`go test -race`、Windows amd64核心测试交叉编译（未在Windows运行）、Linux CLI build；CLI常规测试通过，不宣称CLI race已运行。文档变更阶段不重复运行代码测试。
 - 检索输出重构已实现并本地验收：Config.Output(version/include_bbox)及Request.output_version/IncludeBBox可选bool；库/CLI省略仍v1兼容，显式v2为doc-library/2，results唯一机器正文、常规省略Text/cache、bbox默认false且开启仅pct，status/index保留cache诊断；Go Response仍保留Text/Cache/PDF块索引供宿主。请求true/false>CLI启动default>配置>协议默认，null/0继承启动default，CLI显式version0拒绝。位置投影在render/频次之后，include_image不受关闭bbox影响；频次无可用框不重提取。只过滤已知常规二进制跳过，不隐去提取/OCR/缓存损坏等重要warnings。缓存语义序列化显式旧字段顺序/tags并完全排除Output，旧namespace、extractionSchema与key保持，暖缓存/频次跨输出设置共用。统一pageCollector观察实际候选才给next_offset，修复预算早停漏续页和末页恰好limit误报，snippet截断独立且lookahead不计频。

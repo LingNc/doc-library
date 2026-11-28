@@ -49,7 +49,7 @@ testdata/             测试资料约定
 build/                本机构建、缓存、验收报告和预览（不入 Git）
 ```
 
-Go 包导入路径为 `doc-library/pkg/doclibrary`，包名 `doclibrary`。仓库为 [LingNc/doc-library](https://github.com/LingNc/doc-library)，尚未创建版本标签。跨项目可保持 `require doc-library v0.0.0`，并用固定远程替换 `replace doc-library => github.com/LingNc/doc-library v0.0.0-20261127125450-ce677c8064e7`；正式分发不要依赖相邻源码目录。
+Go 包导入路径为 `doc-library/pkg/doclibrary`，包名 `doclibrary`。仓库为 [LingNc/doc-library](https://github.com/LingNc/doc-library)，尚未创建版本标签。跨项目可保持 `require doc-library v0.0.0`，并用固定远程替换 `replace doc-library => github.com/LingNc/doc-library v0.0.0-20261128105755-232d27c81bf4`；正式分发不要依赖相邻源码目录。
 
 ## 文档与边界
 
