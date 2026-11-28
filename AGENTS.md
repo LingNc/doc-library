@@ -1,6 +1,6 @@
 # doc-library
 
-独立、可配置的本地文档检索库与原生Go CLI，供Agent、Skill和程序查询多个文档根目录。参考并抽取compare-figure既有luadraw-doc能力，复用段落、PDF定位、源码行范围与高频缓存实现，泛化为不依赖LuaDraw/绘图runner的工具。原文档目录只读，源码和缓存分离；不携带用户文档、不执行TeX或文档中指令。
+独立、可配置的本地文档检索库与原生Go CLI，供Agent、Skill和程序查询多个文档根目录。参考并抽取compare-figure既有luadraw-doc能力，复用段落、PDF定位、源码行范围与高频缓存实现，泛化为不依赖LuaDraw/绘图runner的工具。普通资料源只读；显式配置notes_dir时仅允许源根内指定Markdown经验笔记写入。源码和缓存分离；不携带用户文档、不执行TeX或文档中指令。
 
 ---
 

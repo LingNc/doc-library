@@ -1,10 +1,10 @@
 # 共享经验笔记
 
-共享笔记是写入已授权文档根的本地 Markdown，不是个人私有空间或远程协作服务。普通 source 默认只读；只有显式配置 `notes_dir` 的 source 才允许笔记操作。配置示例在 [experience-notes.yaml](../examples/config/experience-notes.yaml)，完整字段约束和错误语义见[调用契约](contract.md#笔记写入接口)。
+经验笔记是写入已授权文档根的本地 Markdown，不是个人私有空间或远程协作服务。普通 source 默认只读；只有显式配置 `notes_dir` 的 source 才允许笔记操作。配置示例在 [experience-notes.yaml](../examples/config/experience-notes.yaml)，完整字段约束和错误语义见[调用契约](contract.md#笔记写入接口)。
 
 ## 启用
 
-为需要共享笔记的 source 设置一个源根内相对目录，并确保生成的 `.md` 路径通过该 source 的 include/exclude/extensions。示例把 `knowledge/example` 纳入include，同时将其声明为笔记目录。使用前请把示例中的 `root` 改成你明确授权的文档根，并检查该目录的访问控制；有目录访问权限的人都可以读取、覆盖或删除其中任意人的笔记。
+为需要共享经验笔记的 source 设置一个源根内相对目录，并确保生成的 `.md` 路径通过该 source 的 include/exclude/extensions。示例把 `knowledge/example` 纳入include，同时将其声明为笔记目录。使用前请把示例中的 `root` 改成你明确授权的文档根，并检查该目录的访问控制；有目录访问权限的人都可以读取、覆盖或删除其中任意人的笔记。
 
 笔记目录在首次写操作时按需创建，配置加载不会创建目录。不要将它放在缓存目录中，也不要把普通正式资料放入此目录。`notes_dir` 省略或为空时该source仍只读，CLI不会为只读source放宽权限。
 
