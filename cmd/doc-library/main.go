@@ -38,6 +38,9 @@ func moveLeadingMode(args []string) []string {
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "note" {
+		return runNote(args[1:], stdin, stdout, stderr)
+	}
 	args = moveLeadingMode(args)
 	fs := flag.NewFlagSet("doc-library", flag.ContinueOnError)
 	fs.SetOutput(stderr)

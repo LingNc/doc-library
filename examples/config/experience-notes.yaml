@@ -1,0 +1,11 @@
+# 可选经验笔记配置示例。请将root改为明确授权的本地文档根。
+# 笔记对所有具备该目录访问权的调用者共享，不配置远端身份/所有权。
+sources:
+  - id: project
+    root: /path/to/project
+    include:
+      - manuals/**
+      - knowledge/example/**/*.md
+    extensions: [.md]
+    notes_dir: knowledge/example
+cache_dir: ./build/doc-library-cache

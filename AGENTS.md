@@ -6,7 +6,7 @@
 
 ## 快速开始
 
-先读README.md和docs/contract.md；构建cmd/doc-library，入口支持CLI参数、JSON文件/stdin及JSONL。通过显式roots或配置sources声明允许检索的目录；JSON响应包括source/doc、文本行或PDF物理页/bbox、缓存信息与截断/错误。工具不需模型/API密钥、Python或HTTP服务。Go包和CLI共用同一实现，支持search/read/view/list/find/grep/frequent及索引状态。
+先读README.md和docs/contract.md；构建cmd/doc-library，入口支持CLI参数、JSON文件/stdin及JSONL。通过显式roots或配置sources声明允许检索的目录；普通资料源只读，可选notes_dir仅开放该源根内Markdown笔记管理。JSON响应包括source/doc、文本行或PDF物理页/bbox、缓存信息与截断/错误；笔记使用独立API/schema和doc-library-notes/1响应。工具不需模型/API密钥、Python或HTTP服务。Go包和CLI共用同一检索实现，支持search/read/view/list/find/grep/frequent及索引状态。
 
 ## 状态速览
 
@@ -32,7 +32,8 @@
 
 ### 当前进度
 
-- 检索输出重构已实现并本地验收：Config.Output(version/include_bbox)及Request.output_version/IncludeBBox可选bool；库/CLI省略仍v1兼容，显式v2为doc-library/2，results唯一机器正文、常规省略Text/cache、bbox默认false且开启仅pct，status/index保留cache诊断；Go Response仍保留Text/Cache/PDF块索引供宿主。请求true/false>CLI启动default>配置>协议默认，null/0继承启动default，CLI显式version0拒绝。位置投影在render/频次之后，include_image不受关闭bbox影响；频次无可用框不重提取。只过滤已知常规二进制跳过，不隐去提取/OCR/缓存损坏等重要warning。缓存语义序列化显式旧字段顺序/tags并完全排除Output，旧namespace、extractionSchema与key保持，暖缓存/频次跨输出设置共用。统一pageCollector观察实际候选才给next_offset，修复预算早停漏续页和末页恰好limit误报，snippet截断独立且lookahead不计频。
+- 笔记写入能力已实现并冻结为 `doc-library-notes/1`：Source.notes_dir为空时只读，非空时仅授权源根内通过include/exclude/extensions的Markdown CRUD。Go API `Library.Note`/独立`NoteSchema`与CLI `doc-library note`共用实现；revision SHA-256防陈旧覆盖，软删除保留`.history`归档/墓碑。笔记是共享本地目录内容，无所有者认证或远程用户隔离；列表不含正文，保存不提升检索频次。README、调用契约、经验笔记指南及独立YAML配置示例已同步。验收范围：全仓`go test ./...`与`go vet ./...`、核心包`go test -race`、Windows amd64核心测试交叉编译（未在Windows运行）、Linux CLI build；CLI常规测试通过，不宣称CLI race已运行。文档变更阶段不重复运行代码测试。
+- 检索输出重构已实现并本地验收：Config.Output(version/include_bbox)及Request.output_version/IncludeBBox可选bool；库/CLI省略仍v1兼容，显式v2为doc-library/2，results唯一机器正文、常规省略Text/cache、bbox默认false且开启仅pct，status/index保留cache诊断；Go Response仍保留Text/Cache/PDF块索引供宿主。请求true/false>CLI启动default>配置>协议默认，null/0继承启动default，CLI显式version0拒绝。位置投影在render/频次之后，include_image不受关闭bbox影响；频次无可用框不重提取。只过滤已知常规二进制跳过，不隐去提取/OCR/缓存损坏等重要warnings。缓存语义序列化显式旧字段顺序/tags并完全排除Output，旧namespace、extractionSchema与key保持，暖缓存/频次跨输出设置共用。统一pageCollector观察实际候选才给next_offset，修复预算早停漏续页和末页恰好limit误报，snippet截断独立且lookahead不计频。
 - 验收：核心test/vet/race、CLI test/vet、全仓test/vet、Linux构建及Windows amd64交叉构建通过（未Windows实跑）。新增81覆盖组合、旧JSON逐字快照、旧namespace精确字节、各mode预算/末页/空结果、真实Poppler PDF裁图回归通过。实际官方LuaDraw PDF三个相同命中v1 2091bytes/v2 878bytes（此例减少58%，不宣称普遍比率）；bboxfalse/true自动图444×92一致，pct显式裁图348×24已看对应cutfacet2目录文字，null/false/zero继承均通过，cache namespace一致。证据build/output-validation。设计文档已更新为实现契约。用户在本轮明确选择“允许推送并完成接入”，已将本地ce677c8推送现有origin/main（a705bca→ce677c8），未打标签/发Release；此为单次授权，不改变未来默认仅本地提交约定。compare-figure已固定到该远程pseudo，生产构建/app可移动导出测试与全仓vet通过，独立包查询联调继续按宿主验收记录。
 
 - 用户要求先研究缓存性能与files/SQLite双后端，特别关注FUSE/9p/NFS一类挂载；本阶段只研究不实现迁移。目录整理已提交4889726。docs/cache-design.md记录代码耗时路径、官方SQLite WAL/网络文件系统限制、保留双后端及本地缓存建议、严格SHA与快速重验策略的区别。现有CLI本地ext4暖态测量231文件/约12.59MiB，每case预热1次+测5次：status中位82—91ms、index197—223ms、search295—350ms；暖index/search均231hit/0miss。不把该测量称为SQLite或网络挂载性能结论；没有安装SQLite依赖或改变生产源码。原始测量和抓取资料仅在build/cache-research/，长期研究文档单独本地提交，不推送。

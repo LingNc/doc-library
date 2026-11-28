@@ -153,6 +153,9 @@ func New(c Config) (*Library, error) {
 		if s.Weight == 0 {
 			s.Weight = 1
 		}
+		if err = validateNotesSource(s, c); err != nil {
+			return nil, fmt.Errorf("source %s notes_dir: %w", s.ID, err)
+		}
 		c.Sources[i] = s
 	}
 	// Namespace includes source roots AND filters/settings; no different collection
@@ -449,7 +452,19 @@ func (l *Library) readFile(s Source, doc string) ([]byte, error) {
 		return nil, e
 	}
 	defer root.Close()
-	f, e := root.Open(filepath.FromSlash(doc))
+	// With notes enabled, reject aliases that could expose reserved history
+	// through a public-looking path. Legacy read-only collections keep their
+	// existing rooted in-source symlink behavior.
+	var f *os.File
+	for _, source := range l.config.Sources {
+		if source.NotesDir != "" {
+			f, e = noteOpenRead(root, filepath.ToSlash(doc))
+			break
+		}
+	}
+	if f == nil && e == nil {
+		f, e = root.Open(filepath.FromSlash(doc))
+	}
 	if e != nil {
 		return nil, fmt.Errorf("source %s document %s: %w", s.ID, doc, e)
 	}
@@ -481,8 +496,17 @@ func (l *Library) reservedPath(path string) bool {
 	if l.config.CacheMode != "off" && inside(l.config.CacheDir, path) {
 		return true
 	}
+	for _, s := range l.config.Sources {
+		if s.NotesDir == "" {
+			continue
+		}
+		base := filepath.Join(s.Root, filepath.FromSlash(s.NotesDir))
+		if inside(filepath.Join(base, ".history"), path) || inside(filepath.Join(base, ".lock"), path) {
+			return true
+		}
+	}
 	for _, part := range strings.Split(filepath.ToSlash(path), "/") {
-		if strings.HasPrefix(part, ".doc-library-preview-") {
+		if strings.HasPrefix(part, ".doc-library-preview-") || strings.HasPrefix(part, ".doc-library-note-tmp-") {
 			return true
 		}
 	}

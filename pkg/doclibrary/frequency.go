@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -125,7 +126,7 @@ func (l *Library) frequent(ctx context.Context, r Request, sources []Source, pag
 		if r.Doc != "" && entry.Result.Doc != r.Doc {
 			continue
 		}
-		if !allowed(s, entry.Result.Doc) || !requestAllows(r, entry.Result.Doc) || (r.Page > 0 && entry.Result.Page != r.Page) {
+		if !allowed(s, entry.Result.Doc) || l.reservedPath(filepath.Join(s.Root, filepath.FromSlash(entry.Result.Doc))) || !requestAllows(r, entry.Result.Doc) || (r.Page > 0 && entry.Result.Page != r.Page) {
 			continue
 		}
 		k := s.ID + "\x00" + entry.Result.Doc

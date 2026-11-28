@@ -33,6 +33,9 @@ type Source struct {
 	Exclude    []string `json:"exclude,omitempty" yaml:"exclude,omitempty"`
 	Extensions []string `json:"extensions,omitempty" yaml:"extensions,omitempty"`
 	Weight     float64  `json:"weight,omitempty" yaml:"weight,omitempty"`
+	// NotesDir authorizes Markdown CRUD only within this root-relative directory.
+	// Empty preserves read-only source behavior.
+	NotesDir string `json:"notes_dir,omitempty" yaml:"notes_dir,omitempty"`
 }
 type SearchSettings struct {
 	Match        string `json:"match,omitempty" yaml:"match,omitempty"`

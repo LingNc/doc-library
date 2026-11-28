@@ -4,7 +4,7 @@
 
 ## 文档来源与配置
 
-配置 `sources` 是 `{id,root,include,exclude,extensions,weight}` 数组。每个id在配置中唯一，以字母或数字开头，只含字母、数字、下划线、连字符和点；命中的 `source` 与根内相对 `doc` 共同标识文件，不同资料中的同名文件不会合并成一个身份。使用[三资料配置](../examples/config/libraries.yaml)可接入本工作区YanTrace、exam-zh和LuaDraw。工具本身没有这些库的固定路径或专有命令。
+配置 `sources` 是 `{id,root,include,exclude,extensions,weight,notes_dir}` 数组。每个id在配置中唯一，以字母或数字开头，只含字母、数字、下划线、连字符和点；命中的 `source` 与根内相对 `doc` 共同标识文件，不同资料中的同名文件不会合并成一个身份。普通检索源只读；可选 `notes_dir` 仅授权在对应源根内对符合来源过滤规则的 Markdown 笔记执行增删改查，不改变其余原始文档只读边界。使用[三资料配置](../examples/config/libraries.yaml)可接入本工作区YanTrace、exam-zh和LuaDraw。工具本身没有这些库的固定路径或专有命令。
 
 CLI中的配置根路径和缓存相对配置文件所在目录解析；直接Go调用的相对路径按调用进程工作目录解析。配置只读授权目录，不复制原始文档。`include/exclude` 使用根内斜杠路径和glob，`**/` 可匹配零层或多层；`extensions` 进一步限制文件类型。直接read、grep和路径导航同样受配置限制，不能靠猜文件名绕过排除规则。路径不允许绝对文件名、`..`或符号链接逃逸。
 
@@ -28,6 +28,21 @@ CLI中的配置根路径和缓存相对配置文件所在目录解析；直接Go
 | `pdf.pdftotext` / `pdftoppm` | 可指定宿主程序位置；按需使用 |
 | `output.version` | 1（兼容默认）；可选v2紧凑wire响应 |
 | `output.include_bbox` | v1默认true、v2默认false；可选bool覆盖 |
+
+## 笔记写入接口
+
+检索接口不提供写权限。需要明确配置某个 `source.notes_dir` 才能调用独立的笔记接口；空值或省略保持该 source 只读。`notes_dir` 是源根内规范的相对目录，不得是根目录、缓存目录或包含符号链接；生成的 Markdown 文件还必须满足该 source 的 `include/exclude/extensions` 规则。建议为可写 source 使用单独、受控的文档根，并把 `notes_dir` 放在 `include` 内，例如 [经验笔记配置](../examples/config/experience-notes.yaml)。目录可在首次写操作时创建；配置校验不替用户创建目录。
+
+Go API 为 `Library.Note(context.Context, NoteRequest) (NoteResponse, error)`，输入 schema 由 `NoteSchema()` 独立生成，不并入检索 `Request`/`schema`。8个字段为 `action`、`source`、`doc`、`title`、`content`、`revision`、`limit`、`offset`；只有 `action` 必填，取 `create/list/read/update/delete/restore`。source 仅当恰有一个可写 source 时可省略；否则必须指定一个。`doc` 是API返回的源根相对路径。
+
+- `create` 只接受 `title` 和Markdown正文 `content`，创建文件名为随机 `note-<24位小写十六进制>.md`。正文规范化为 `# 标题\\n\\n正文`；若正文已以完全相同的首级标题及空行开头，会去掉重复标题。完全相同的规范化Markdown字节内容在该source内去重，响应 `deduplicated:true`。
+- `list` 按 `doc` 排序，支持 `limit`（0或省略为100，最大100）及非负 `offset`，分页时可返回 `next_offset`。列表仅含活动笔记，不返回正文。
+- `read` 返回正文及SHA-256 `revision`。`update` 的 `content` 是完整Markdown文本，必须包含标题，不接受 `title`；更新、删除和恢复均需提交刚读取的revision。revision不匹配会冲突失败，调用方应重新读取并让用户/上层逻辑协调后再试。
+- `delete` 是可恢复的软删除：正文与墓碑保存在该notes目录的保留 `.history/` 内；读已删除路径可取得删除状态及恢复所需内容/revision。`restore` 需使用删除状态的revision。列表不提供回收站。旧版本归档留在文件系统中，但没有通用历史版本回滚API。
+
+内容必须是非空UTF-8 Markdown且不含NUL；正文上限为1 MiB与 `limits.max_file_bytes` 的较小值，标题最多512 UTF-8字节。笔记不是个人私有：任何能访问该source目录的调用者都能读取、更新或删除其他贡献者的笔记；本地API不提供所有者身份、认证或远端用户隔离。revision用于避免静默覆盖陈旧内容，不是授权机制。笔记保存不增加检索高频计数；新建/更改的笔记会在后续查询扫描时自然出现，无需重启Library。与并发外部编辑或多项跨文件改动不构成全局事务/快照保证。
+
+保留 `.history/`、`.lock`、`.doc-library-note-tmp-*` 等内部路径不得作为普通文档索引、读取或高频结果；不要手工编辑它们。软删除不等于物理擦除，归档历史仍在源文件系统中。CLI入口是 `doc-library note --config CFG --action ...`，支持 `--content TEXT`、`--content-file FILE`、`--stdin`、`--request FILE` 和 `--jsonl`；JSONL逐行隔离错误并继续处理。每条响应使用独立版本 `doc-library-notes/1`，含 `ok/action/notes`，错误含结构化 `error`；单次失败退出2，JSONL有失败行则在处理完后退出1。具体工作流见[经验笔记指南](experience-notes.md)。
 
 ## 模式与定位
 
