@@ -10,18 +10,19 @@ import (
 // for canonical frequency identities and precise follow-up reads, but are not
 // exposed as source lines in compact JSON.
 type compactResult struct {
-	Source    string      `json:"source"`
-	Doc       string      `json:"doc"`
-	Kind      string      `json:"kind"`
-	Page      int         `json:"page,omitempty"`
-	BBoxPct   *[4]float64 `json:"bbox_pct,omitempty"`
-	StartLine int         `json:"start_line,omitempty"`
-	EndLine   int         `json:"end_line,omitempty"`
-	Text      string      `json:"text,omitempty"`
-	Score     float64     `json:"score,omitempty"`
-	EntryID   string      `json:"entry_id,omitempty"`
-	Hits      int         `json:"hits,omitempty"`
-	Truncated bool        `json:"truncated,omitempty"`
+	Source    string            `json:"source"`
+	Doc       string            `json:"doc"`
+	Kind      string            `json:"kind"`
+	Page      int               `json:"page,omitempty"`
+	BBoxPct   *[4]float64       `json:"bbox_pct,omitempty"`
+	StartLine int               `json:"start_line,omitempty"`
+	EndLine   int               `json:"end_line,omitempty"`
+	Text      string            `json:"text,omitempty"`
+	Score     float64           `json:"score,omitempty"`
+	EntryID   string            `json:"entry_id,omitempty"`
+	Hits      int               `json:"hits,omitempty"`
+	Truncated bool              `json:"truncated,omitempty"`
+	Related   []RelatedLocation `json:"related,omitempty"`
 }
 
 type compactResponse struct {
@@ -62,7 +63,7 @@ func (r Response) MarshalJSON() ([]byte, error) {
 		wire.Results = append(wire.Results, compactResult{
 			Source: result.Source, Doc: result.Doc, Kind: result.Kind, Page: result.Page,
 			BBoxPct: result.BBoxPct, StartLine: start, EndLine: end, Text: result.Text,
-			Score: result.Score, EntryID: result.EntryID, Hits: result.Hits, Truncated: result.Truncated,
+			Score: result.Score, EntryID: result.EntryID, Hits: result.Hits, Truncated: result.Truncated, Related: result.Related,
 		})
 	}
 	return json.Marshal(wire)
@@ -84,9 +85,36 @@ func formatCompactResults(results []Result) string {
 		if r.Text != "" {
 			where += "\n" + r.Text
 		}
+		where += formatRelatedLocations(r.Related)
 		rows = append(rows, where)
 	}
 	return strings.Join(rows, "\n\n")
+}
+
+func formatRelatedLocations(locations []RelatedLocation) string {
+	var lines []string
+	for _, location := range locations {
+		label := location.Method
+		if label == "" {
+			label = "related"
+		}
+		line := fmt.Sprintf("related[%s] %s:%s", label, location.Source, location.Doc)
+		if location.Page > 0 {
+			line += fmt.Sprintf("#page=%d", location.Page)
+		}
+		if location.StartLine > 0 {
+			line += fmt.Sprintf(":%d-%d", location.StartLine, location.EndLine)
+		}
+		if location.BBoxPct != nil {
+			b := *location.BBoxPct
+			line += fmt.Sprintf(" bbox_pct=[%.2f,%.2f,%.2f,%.2f]", b[0], b[1], b[2], b[3])
+		}
+		lines = append(lines, line)
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	return "\n" + strings.Join(lines, "\n")
 }
 
 func compactWarnings(warnings []string) []string {
@@ -113,6 +141,11 @@ func projectResults(results []Result, version int, includeBBox bool) {
 		}
 		if !includeBBox {
 			r.BBoxPct = nil
+		}
+		for j := range r.Related {
+			if !includeBBox {
+				r.Related[j].BBoxPct = nil
+			}
 		}
 	}
 }

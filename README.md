@@ -8,9 +8,9 @@
 
 ## PDF、文档源码与检索结果
 
-同一手册的 PDF 和 TeX 是独立文件：PDF 通过 Poppler `pdftotext -bbox-layout` 提取文字和物理页／区域，TeX、Lua、Markdown 等按原始 UTF-8 文本与行号读取。不编译 TeX，不做 OCR，也没有预埋的 PDF→TeX 源映射。`search` 使用关键词段落评分，不是向量语义检索；默认混合两类结果，同分按来源、路径、页码／行号排序，没有 PDF 或源码优先策略。去重只针对同文件同位置，不能自动把 PDF 和对应 TeX 合并。
+PDF 通过 Poppler `pdftotext -bbox-layout` 提取文字和物理页／区域，TeX、Lua、Markdown 等按原始 UTF-8 文本与行号读取。用来源配置的 `publications` 声明“一份 PDF 对应哪些源码”后，混合 `search` 会把有充分文本证据的重复内容合成一条：以源码正文和行号为主，通过 `related` 附对应 PDF 的物理页。源码精读和 PDF 读页／看图也可返回对应位置；未能可靠关联的内容继续独立返回。不同语言／版本分别配置，没有声明配对时保持原行为。
 
-查 API 和复制示例代码时，可用 `kinds:["source"]`／`extensions:[".tex",".lua"]` 缩小独立库查询，命中后用 `read` 的 `start_line/end_line` 保留换行精读。需要看排版、公式效果与图示时，再读／查看 PDF。完整调用与定位边界见[调用契约](docs/contract.md#模式与定位)。
+关联标为 `method:"text_match"`，不是同次编译的 SyncTeX 精确映射；不编译 TeX，不做 OCR，也不凭 API 名相同强行合并。搜索仍是关键词段落评分，摘要可能压缩空白或截断，复制代码应继续按行 `read`。配置和边界见[源码与 PDF 关联](docs/publications.md)，可运行示例见[配对配置](examples/config/publications.yaml)。需要看排版、公式效果与图示时，使用关联位置 `view` PDF。
 
 ## 快速开始
 
@@ -55,7 +55,7 @@ testdata/             测试资料约定
 build/                本机构建、缓存、验收报告和预览（不入 Git）
 ```
 
-Go 包导入路径为 `doc-library/pkg/doclibrary`，包名 `doclibrary`。仓库为 [LingNc/doc-library](https://github.com/LingNc/doc-library)，尚未创建版本标签。跨项目可保持 `require doc-library v0.0.0`，并用固定远程替换 `replace doc-library => github.com/LingNc/doc-library v0.0.0-20261128105755-232d27c81bf4`；正式分发不要依赖相邻源码目录。
+Go 包导入路径为 `doc-library/pkg/doclibrary`，包名 `doclibrary`。仓库为 [LingNc/doc-library](https://github.com/LingNc/doc-library)，尚未创建版本标签。跨项目可保持 `require doc-library v0.0.0`，并以 `replace doc-library => github.com/LingNc/doc-library <固定伪版本>` 固定包含所需能力的提交。宿主应将解析后的具体版本及校验值写入自己的模块清单，正式分发不要依赖相邻源码目录。
 
 ## 文档与边界
 

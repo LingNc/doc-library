@@ -239,6 +239,13 @@ func (l *Library) Execute(ctx context.Context, r Request) (Response, error) {
 	switch r.Mode {
 	case "frequent":
 		resp.Results, records, resp.Warnings, e = l.frequent(ctx, r, sources, &paging)
+		if e == nil && !r.Passive {
+			var relatedWarnings []string
+			var relatedErr error
+			resp.Results, relatedWarnings, relatedErr = l.enrichFrequentResults(ctx, resp.Results, sources, r, &resp.Cache)
+			resp.Warnings = append(resp.Warnings, relatedWarnings...)
+			e = relatedErr
+		}
 		if r.Passive {
 			records = nil
 		}
@@ -269,8 +276,20 @@ func (l *Library) Execute(ctx context.Context, r Request) (Response, error) {
 			if e != nil {
 				return resp, e
 			}
+			var relatedDocs []document
 			if r.Mode == "search" {
-				resp.Results, records, e = l.searchDocuments(r, docs, &paging)
+				var relatedWarnings []string
+				var relatedErr error
+				relatedDocs, relatedWarnings, relatedErr = l.loadRelatedDocuments(ctx, docs, r, &resp.Cache)
+				resp.Warnings = append(resp.Warnings, relatedWarnings...)
+				if relatedErr != nil {
+					return resp, relatedErr
+				}
+				linkIndex, indexErr := completeCorrespondenceIndex(ctx, docs, relatedDocs, relatedWarnings)
+				if indexErr != nil {
+					return resp, indexErr
+				}
+				resp.Results, records, e = l.searchDocuments(r, docs, relatedDocs, linkIndex, &paging)
 			} else {
 				for _, d := range docs {
 					resp.Results = append(resp.Results, Result{Source: d.file.source.ID, Doc: d.file.doc, Kind: d.entry.Kind, Text: d.digest})
@@ -278,26 +297,42 @@ func (l *Library) Execute(ctx context.Context, r Request) (Response, error) {
 				resp.Results = paginateResults(resp.Results, r, &paging)
 			}
 			if e == nil && r.Mode == "search" && r.IncludeImage {
+				allDocs := append(append([]document(nil), docs...), relatedDocs...)
 				for _, result := range resp.Results {
-					if result.Kind != "pdf" {
-						continue
-					}
-					for _, d := range docs {
-						if d.file.source.ID == result.Source && d.file.doc == result.Doc {
-							imageRequest := r
-							if r.Region == nil && result.BBoxPct != nil {
-								b := *result.BBoxPct
-								imageRequest.Region = &Region{Left: maxF(0, b[0]-4), Top: maxF(0, b[1]-2), Right: minF(100, b[2]+4), Bottom: minF(100, b[3]+2)}
+					pdfSource, pdfDoc, pageNumber := result.Source, result.Doc, result.Page
+					var bboxPct *[4]float64
+					if result.Kind == "pdf" {
+						bboxPct = result.BBoxPct
+					} else {
+						for _, related := range result.Related {
+							if related.Kind == "pdf" {
+								pdfSource, pdfDoc, pageNumber, bboxPct = related.Source, related.Doc, related.Page, related.BBoxPct
+								break
 							}
-							image, err := l.render(ctx, d, d.entry.Pages[result.Page-1], imageRequest)
-							if err != nil {
-								return resp, err
-							}
-							resp.Images = append(resp.Images, image)
-							break
 						}
 					}
-					break
+					if pageNumber < 1 {
+						continue
+					}
+					for _, d := range allDocs {
+						if d.file.source.ID != pdfSource || d.file.doc != pdfDoc || d.entry.Kind != "pdf" || pageNumber > len(d.entry.Pages) {
+							continue
+						}
+						imageRequest := r
+						if r.Region == nil && bboxPct != nil {
+							b := *bboxPct
+							imageRequest.Region = &Region{Left: maxF(0, b[0]-4), Top: maxF(0, b[1]-2), Right: minF(100, b[2]+4), Bottom: minF(100, b[3]+2)}
+						}
+						image, err := l.render(ctx, d, d.entry.Pages[pageNumber-1], imageRequest)
+						if err != nil {
+							return resp, err
+						}
+						resp.Images = append(resp.Images, image)
+						break
+					}
+					if len(resp.Images) > 0 {
+						break
+					}
 				}
 			}
 		}
@@ -446,6 +481,7 @@ func formatResults(results []Result) string {
 		if r.Text != "" {
 			where += "\n" + r.Text
 		}
+		where += formatRelatedLocations(r.Related)
 		rows = append(rows, where)
 	}
 	return strings.Join(rows, "\n\n")
@@ -468,7 +504,7 @@ type candidate struct {
 	records []frequencyEntry
 }
 
-func (l *Library) searchDocuments(r Request, docs []document, paging *pageState) ([]Result, []frequencyEntry, error) {
+func (l *Library) searchDocuments(r Request, docs []document, relatedDocs []document, linkIndex correspondenceIndex, paging *pageState) ([]Result, []frequencyEntry, error) {
 	matcher, e := newMatcher(r)
 	if e != nil {
 		return nil, nil, e
@@ -508,6 +544,59 @@ func (l *Library) searchDocuments(r Request, docs []document, paging *pageState)
 			candidates = append(candidates, c)
 		}
 	}
+	suppressed := make([]bool, len(candidates))
+	scoreUpdates := map[int]float64{}
+	for i := range candidates {
+		c := &candidates[i]
+		c.result.Related = locationsForResult(c.result, docs, relatedDocs, linkIndex, *r.IncludeBBox || r.IncludeImage)
+		if c.result.Kind != "pdf" || len(c.records) == 0 {
+			continue
+		}
+		allCanonical := true
+		matchedSources := map[int]bool{}
+		for _, record := range c.records {
+			locs := locationsForResult(record.Result, docs, relatedDocs, linkIndex, false)
+			matched := false
+			for _, loc := range locs {
+				if loc.Kind != "source" {
+					continue
+				}
+				for sourceIndex, sourceCandidate := range candidates {
+					if sourceCandidate.result.Kind == "source" && sourceCandidate.result.Source == loc.Source && sourceCandidate.result.Doc == loc.Doc && sourceCandidate.result.EndLine >= loc.StartLine && sourceCandidate.result.StartLine <= loc.EndLine && queryCoveragePreserved(matcher, record.Result.Text, sourceCandidate.result.Text) {
+						matched = true
+						matchedSources[sourceIndex] = true
+						break
+					}
+				}
+				if matched {
+					break
+				}
+			}
+			if !matched {
+				allCanonical = false
+				break
+			}
+		}
+		if allCanonical {
+			suppressed[i] = true
+			for sourceIndex := range matchedSources {
+				if c.result.Score > scoreUpdates[sourceIndex] {
+					scoreUpdates[sourceIndex] = c.result.Score
+				}
+			}
+		}
+	}
+	var linked []candidate
+	for i := range candidates {
+		if suppressed[i] {
+			continue
+		}
+		if score := scoreUpdates[i]; score > candidates[i].result.Score {
+			candidates[i].result.Score = score
+		}
+		linked = append(linked, candidates[i])
+	}
+	candidates = linked
 	sort.SliceStable(candidates, func(i, j int) bool {
 		a, b := candidates[i].result, candidates[j].result
 		if a.Score != b.Score {
@@ -787,6 +876,20 @@ func (l *Library) readOrView(ctx context.Context, r Request, sources []Source, i
 				record.Text = b.Text
 				records = append(records, frequencyEntry{Result: record, Digest: d.digest})
 			}
+		}
+	}
+	if e == nil && len(results) > 0 {
+		relatedDocs, relatedWarnings, relatedErr := l.loadRelatedDocuments(ctx, []document{d}, r, info)
+		if relatedErr != nil {
+			return nil, nil, nil, warnings, relatedErr
+		}
+		warnings = append(warnings, relatedWarnings...)
+		linkIndex, indexErr := completeCorrespondenceIndex(ctx, []document{d}, relatedDocs, relatedWarnings)
+		if indexErr != nil {
+			return nil, nil, nil, warnings, indexErr
+		}
+		for i := range results {
+			results[i].Related = locationsForResult(results[i], []document{d}, relatedDocs, linkIndex, *r.IncludeBBox)
 		}
 	}
 	return results, images, records, warnings, nil

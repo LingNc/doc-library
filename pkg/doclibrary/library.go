@@ -147,6 +147,33 @@ func New(c Config) (*Library, error) {
 			}
 			s.Extensions[j] = strings.ToLower(x)
 		}
+		s.Publications = append([]Publication(nil), s.Publications...)
+		seenPDF := map[string]bool{}
+		for pi := range s.Publications {
+			pub := &s.Publications[pi]
+			pub.PDF, err = cleanDoc(pub.PDF)
+			if err != nil || pub.PDF == "." || !strings.EqualFold(filepath.Ext(pub.PDF), ".pdf") {
+				return nil, fmt.Errorf("source %s publication requires a root-relative PDF path", s.ID)
+			}
+			if seenPDF[pub.PDF] {
+				return nil, fmt.Errorf("source %s publication PDF is declared more than once: %s", s.ID, pub.PDF)
+			}
+			seenPDF[pub.PDF] = true
+			if len(pub.Sources) == 0 {
+				return nil, fmt.Errorf("source %s publication %s requires source globs", s.ID, pub.PDF)
+			}
+			pub.Sources = append([]string(nil), pub.Sources...)
+			for gi, pattern := range pub.Sources {
+				pattern = strings.ReplaceAll(pattern, "\\", "/")
+				if filepath.IsAbs(filepath.FromSlash(pattern)) || strings.HasPrefix(pattern, "/") || strings.HasPrefix(pattern, "//") || (len(pattern) > 1 && pattern[1] == ':') {
+					return nil, fmt.Errorf("source %s publication has invalid source glob %q", s.ID, pattern)
+				}
+				if _, err := compileGlob(pattern); err != nil || strings.EqualFold(filepath.Ext(pattern), ".pdf") {
+					return nil, fmt.Errorf("source %s publication has invalid source glob %q", s.ID, pattern)
+				}
+				pub.Sources[gi] = pattern
+			}
+		}
 		if math.IsNaN(s.Weight) || math.IsInf(s.Weight, 0) || s.Weight < 0 {
 			return nil, fmt.Errorf("source %s weight must be finite and nonnegative", s.ID)
 		}

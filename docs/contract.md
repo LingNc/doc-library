@@ -4,7 +4,7 @@
 
 ## 文档来源与配置
 
-配置 `sources` 是 `{id,root,include,exclude,extensions,weight,notes_dir}` 数组。每个id在配置中唯一，以字母或数字开头，只含字母、数字、下划线、连字符和点；命中的 `source` 与根内相对 `doc` 共同标识文件，不同资料中的同名文件不会合并成一个身份。普通检索源只读；可选 `notes_dir` 仅授权在对应源根内对符合来源过滤规则的 Markdown 笔记执行增删改查，不改变其余原始文档只读边界。使用[三资料配置](../examples/config/libraries.yaml)可接入本工作区YanTrace、exam-zh和LuaDraw。工具本身没有这些库的固定路径或专有命令。
+配置 `sources` 是 `{id,root,include,exclude,extensions,weight,notes_dir,publications}` 数组。每个id在配置中唯一，以字母或数字开头，只含字母、数字、下划线、连字符和点；命中的 `source` 与根内相对 `doc` 共同标识文件，不同资料中的同名文件不会合并成一个身份。普通检索源只读；可选 `notes_dir` 仅授权在对应源根内对符合来源过滤规则的 Markdown 笔记执行增删改查，不改变其余原始文档只读边界。使用[三资料配置](../examples/config/libraries.yaml)可接入本工作区YanTrace、exam-zh和LuaDraw。工具本身没有这些库的固定路径或专有命令。
 
 CLI中的配置根路径和缓存相对配置文件所在目录解析；直接Go调用的相对路径按调用进程工作目录解析。配置只读授权目录，不复制原始文档。`include/exclude` 使用根内斜杠路径和glob，`**/` 可匹配零层或多层；`extensions` 进一步限制文件类型。直接read、grep和路径导航同样受配置限制，不能靠猜文件名绕过排除规则。路径不允许绝对文件名、`..`或符号链接逃逸。
 
@@ -61,15 +61,17 @@ Go API 为 `Library.Note(context.Context, NoteRequest) (NoteResponse, error)`，
 
 PDF、TeX、Lua、Markdown 等均按实际文件独立索引，`source` 表示配置的资料集合，`kind:"source"` 表示文本文件，并非 PDF 的源映射。PDF 使用 Poppler `pdftotext -bbox-layout -enc UTF-8` 从 PDF 内的文字与排版坐标提取页／段落；不运行 TeX、不做 OCR，不使用预编译 SyncTeX。源码以 UTF-8 字节加载，保留可按行读取的文本。首次提取和内容变化后重提取；未变化的提取结果可复用缓存。
 
-`search` 是关键词段落检索，不是 embedding 或理解 TeX 结构的语义检索。源码按空行分段并受段长上限约束，PDF按文字块与几何位置分段；默认匹配方式 `any`，命中词数以及完整查询串匹配参与评分，再乘来源 `weight`。结果按分数降序，同分按来源ID、文档路径、物理页与行号排列；不内置 PDF／源码优先，使用频次由独立 `frequent` 模式提供，不参与普通搜索评分。路径字典序可能让 PDF 在同分时早于 `doc/src/` 中的源码，不代表 PDF 更权威。
+`search` 是关键词段落检索，不是 embedding 或理解 TeX 结构的语义检索。源码按空行分段并受段长上限约束，PDF按文字块与几何位置分段；默认匹配方式 `any`，命中词数以及完整查询串匹配参与评分，再乘来源 `weight`。结果按分数降序，同分按来源ID、文档路径、物理页与行号排列。普通搜索不使用访问频次，频次排序由独立 `frequent` 模式提供。
 
-相邻 PDF 命中可在同文件同页合并，去重按文档、类型、页与范围身份进行；不跨 PDF／TeX 或不同语言文件判定内容相同。搜索摘要会压缩空白并可能截断，不能用它代替完整代码；`read` 源文件按行保留换行，PDF文字仍可能包含版面抽取造成的断行、连字或符号顺序差异。需要准确代码时先定位实际源码再按行读，需要图示／排版效果时使用PDF `view`。
+可在每个 source 配置 `publications:[{pdf:"book.pdf",sources:["src/**/*.tex"]}]`，显式声明同一手册的 PDF 与文本源码。默认混合搜索中，有可靠文本证据的重复片段归为一条，以源码为主，`related` 附对应 PDF 物理页；配对前后主结果范围、源码读取原文和PDF读页／渲染含义不变。归并发生在分页和正文预算之前，没有配对或不能可靠匹配的内容保持独立。关联位置带 `method:"text_match"`，不会冒充同次编译的精确 SyncTeX 映射；不同语言和版本分别声明，详见[源码与 PDF 关联](publications.md)。
+
+相邻 PDF 命中仍可在同文件同页合并。搜索摘要会压缩空白并可能截断，不能用它代替完整代码；`read` 源文件按行保留换行，PDF文字仍可能包含版面抽取造成的断行、连字或符号顺序差异。需要准确代码时先定位实际源码再按行读，需要图示／排版效果时使用关联 PDF 位置 `view`。
 
 ```json
 {"mode":"read","source":"manuals","doc":"doc/src/chapter.tex","start_line":156,"end_line":210,"max_chars":8000}
 ```
 
-上述是独立的源码请求；不能把 PDF 的 `page:125` 自动当作 TeX 第125行，也不会随PDF结果返回推测的源路径。精确 PDF→源文件行映射需要同次构建生成且与PDF绑定的额外信息，当前没有该接口。
+上述源码请求使用实际文件行号；不能把 PDF 的 `page:125` 当作 TeX 第125行。配置配对并成功匹配时，源码／PDF结果可通过 `related` 取得另一种表示的真实位置；这与精确 PDF→编译源行映射不同，后者仍需同次构建信息和哈希绑定。
 
 ## CLI与JSON输入
 

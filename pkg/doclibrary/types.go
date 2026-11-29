@@ -33,9 +33,28 @@ type Source struct {
 	Exclude    []string `json:"exclude,omitempty" yaml:"exclude,omitempty"`
 	Extensions []string `json:"extensions,omitempty" yaml:"extensions,omitempty"`
 	Weight     float64  `json:"weight,omitempty" yaml:"weight,omitempty"`
+	// Publications explicitly pair a PDF with source documents for text-based
+	// location enrichment. They do not imply an exact TeX/source map.
+	Publications []Publication `json:"publications,omitempty" yaml:"publications,omitempty"`
 	// NotesDir authorizes Markdown CRUD only within this root-relative directory.
 	// Empty preserves read-only source behavior.
 	NotesDir string `json:"notes_dir,omitempty" yaml:"notes_dir,omitempty"`
+}
+
+type Publication struct {
+	PDF     string   `json:"pdf" yaml:"pdf"`
+	Sources []string `json:"sources" yaml:"sources"`
+}
+
+type RelatedLocation struct {
+	Source    string      `json:"source"`
+	Doc       string      `json:"doc"`
+	Kind      string      `json:"kind"`
+	Page      int         `json:"page,omitempty"`
+	StartLine int         `json:"start_line,omitempty"`
+	EndLine   int         `json:"end_line,omitempty"`
+	BBoxPct   *[4]float64 `json:"bbox_pct,omitempty"`
+	Method    string      `json:"method"`
 }
 type SearchSettings struct {
 	Match        string `json:"match,omitempty" yaml:"match,omitempty"`
@@ -100,21 +119,22 @@ type Request struct {
 	Passive       bool     `json:"passive,omitempty" yaml:"passive,omitempty"`
 }
 type Result struct {
-	Source     string      `json:"source"`
-	Doc        string      `json:"doc"`
-	Kind       string      `json:"kind"`
-	Page       int         `json:"page,omitempty"`
-	BBox       *[4]float64 `json:"bbox,omitempty"`
-	BBoxPct    *[4]float64 `json:"bbox_pct,omitempty"`
-	PageWidth  float64     `json:"page_width,omitempty"`
-	PageHeight float64     `json:"page_height,omitempty"`
-	StartLine  int         `json:"start_line,omitempty"`
-	EndLine    int         `json:"end_line,omitempty"`
-	Text       string      `json:"text,omitempty"`
-	Score      float64     `json:"score,omitempty"`
-	EntryID    string      `json:"entry_id,omitempty"`
-	Hits       int         `json:"hits,omitempty"`
-	Truncated  bool        `json:"truncated,omitempty"`
+	Source     string            `json:"source"`
+	Doc        string            `json:"doc"`
+	Kind       string            `json:"kind"`
+	Page       int               `json:"page,omitempty"`
+	BBox       *[4]float64       `json:"bbox,omitempty"`
+	BBoxPct    *[4]float64       `json:"bbox_pct,omitempty"`
+	PageWidth  float64           `json:"page_width,omitempty"`
+	PageHeight float64           `json:"page_height,omitempty"`
+	StartLine  int               `json:"start_line,omitempty"`
+	EndLine    int               `json:"end_line,omitempty"`
+	Text       string            `json:"text,omitempty"`
+	Score      float64           `json:"score,omitempty"`
+	EntryID    string            `json:"entry_id,omitempty"`
+	Hits       int               `json:"hits,omitempty"`
+	Truncated  bool              `json:"truncated,omitempty"`
+	Related    []RelatedLocation `json:"related,omitempty"`
 }
 type Image struct {
 	Path   string `json:"path"`

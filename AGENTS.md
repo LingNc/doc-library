@@ -32,6 +32,8 @@
 
 ### 当前进度
 
+- 2026-11-29用户已明确要求实际实现“重复PDF/TeX一条结果，源码与PDF页码对应”，覆盖旧暂缓内容关联计划。新增Source.Publications(pdf/sources根内glob)及Result.related双定位，默认混合search在分页/预算前可靠归并、源码优先，显式PDF/源码主范围保持，sourceonly不提取PDF；text_match为长文本证据、不是同次编译SyncTeX。源内白名单/符号链接/保留路径及整体quota保持，出版物peer需完整检查才判断唯一，频次不持久化related、passive不额外提PDF。Luna核心、主线审查发现并修正PDF反向链接只取首个章节/源码glob过滤/跨file歧义/覆盖率要按连续token位置/查询词不能丢/格式与最大分数等边界。主线真实LuaDraw host CLI八用例通过（5条source带8位置、source156–210↔PDF156、prose212–224↔157、法文跨150/151、多页/PDF范围/bbox/分页），匿名PDF归并/频次一次/改PDF后旧位置失效/PDF独有词/全局歧义/noPoppler通过；证据compare-figure/build/publication-integration-20261129。最终core全仓go test/vet、核心race及CLIbuild全部通过；主线最终真实host八例再次通过，搜索附图bbox关闭/开启同983×1354，PDF157view返回源码212–224。宿主完整回归与可移动包检查仍进行中，尚未推送；固定vendor和会话未改，无模型绘图调用。README/contract/publications指南/Agent用法与独立配置例同步，正式宿主仍232d27c，启用配置和新远程pin须在本次发布授权后完成。
+
 - 2026-11-29根据compare-figure图11.86旧记录定位grep临时目录竞态：指定Lua doc时scan仍WalkDir全部root，无关.AGENTS.md.*.tmpdir在原子编辑后消失导致ENOENT整次失败。通用scan改用按已清理scope剪枝的walkScoped，仅忽略扫描子项的ErrNotExist，root缺失/权限/I/O错误仍报；allowlist/exclude/符号链接/保留路径与缓存namespace不变。确定性注入walker及真实范围/取消/符号链接回归、核心race/vet和全仓test/vet/LinuxCLIbuild通过。宿主临时modfile接入documents24.514s/app93.039s/vet/build通过，原grep、TeX156–210、PDF125及混合search实调通过。修复当前仅本地源码和联调程序，未推送；compare正式模块仍固定232d27c，不冒称已升级公共依赖。用户本轮指定子代理优先gpt-6-luna/Atria Dawn，实际Luna完成核心修复、主线审查。README/contract补PDF与TeX独立索引、关键词排序、无跨格式去重/SyncTeX及源码按行精读说明，不擅自增加源码优先策略。
 
 - 本轮共享经验代码/说明b132bd3、232d27c已获明确授权推送，compare-figure正式固定remote pseudo v0.0.0-20261128105755-232d27c81bf4并真实下载/构建成功；Go公共sum服务返回其连接GitHub失败的404，单次GOPROXYdirect/GOSUMDBoff下载，已将47个模块文件逐字节与已发布Git提交核对一致并记录h1。正式依赖无相邻replace，独立导出验收由宿主记录；不把Git内容核验称sumdb成功。后续默认仍需新授权才能推送。

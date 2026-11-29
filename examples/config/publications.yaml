@@ -1,0 +1,15 @@
+# 一份PDF及其文本源码；相对root以此配置所在目录为准。
+# 复制后将root、PDF和源码路径改为自己的资料。
+cache_dir: ../../build/publication-cache
+output:
+  version: 2
+  include_bbox: false
+sources:
+  - id: manual
+    root: ../../../compare-figure/vendor/luadraw-3.7/luadraw
+    include: [doc/*.pdf, doc/src/**/*.tex]
+    publications:
+      - pdf: doc/luadraw-doc-en.pdf
+        sources: [doc/src/body-en/**/*.tex]
+      - pdf: doc/luadraw-doc-fr.pdf
+        sources: [doc/src/body-fr/**/*.tex]

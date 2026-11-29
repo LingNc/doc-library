@@ -5,7 +5,7 @@
 1. 用 `schema` 查看请求字段；用配置中的source ID区分项目。资料目录可能包含使用说明、实现源码和上游手册，引用时保留来源身份。
 2. 用 `frequent` 的 `passive:true` 取得已有短摘要，缓存为空继续查询；不要把频次当成当前版本正确性的证明。
 3. 用 `search` 查接口名、原文短语或中英文关键词。纯API名通常最明确；多个词需要同时出现时指定 `match:"all"`，连续原文指定 `phrase`。
-4. 依据结构化结果中的 `source/doc/start_line/end_line` 或 `page/bbox`，用 `read` 读取上下文。片段预算不足时继续精读，不凭截断内容推断完整约束。
+4. 依据结构化结果中的 `source/doc/start_line/end_line` 或 `page/bbox`，用 `read` 读取上下文。启用配对时，同内容以源码为主、`related` 提供对应PDF物理页（或PDF读页返回对应源码行）；可直接复制该位置继续 `read/view`。`method:"text_match"` 是文本证据关联，不能宣称精确的编译源行／图形映射。片段预算不足时继续精读，不凭截断内容推断完整约束。
 5. 用 `find/list` 定位文件，用 `grep` 查声明和实现。不存在的文件名应重新发现，不能根据旧项目路径猜出一份“文档”。
 6. 需要理解图示或确认实际排版时才显式 `view` PDF页或百分比区域，并真正查看返回图像。普通搜索不必携带base64图片。
 7. 新集成或希望减少JSON正文重复时，独立CLI显式使用 `--output-version=2`（或配置 `output.version: 2`）；库/CLI既有调用默认仍是v1。compare-figure已单独默认v2并通过固定远程依赖接入，不会改变独立库默认。v2以 `results[].text` 为唯一wire正文，按需用 `--include-bbox=true` 请求PDF百分比区域。`max_chars` 只预算正文字符，不是完整JSON/token上限。

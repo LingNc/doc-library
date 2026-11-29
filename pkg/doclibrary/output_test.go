@@ -257,3 +257,66 @@ func TestOutputSchemaDescribesBothWireShapes(t *testing.T) {
 		t.Fatal("compact PDF wire schema inaccurate")
 	}
 }
+
+func TestRelatedLocationsAreVisibleInFormattedTextAndSchema(t *testing.T) {
+	pct := [4]float64{10, 20, 30, 40}
+	results := []Result{{Source: "manuals", Doc: "body/chapter.tex", Kind: "source", StartLine: 156, EndLine: 210, Text: "source paragraph", Related: []RelatedLocation{
+		{Source: "manuals", Doc: "manual.pdf", Kind: "pdf", Page: 157, BBoxPct: &pct, Method: "text_match"},
+		{Source: "manuals", Doc: "body/prose.tex", Kind: "source", StartLine: 212, EndLine: 224, Method: "text_match"},
+	}}}
+	legacy := formatResults(results)
+	compact := formatCompactResults(results)
+	for _, output := range []string{legacy, compact} {
+		if strings.Count(output, "source paragraph") != 1 || !strings.Contains(output, "related[text_match] manuals:manual.pdf#page=157") || !strings.Contains(output, "related[text_match] manuals:body/prose.tex:212-224") || !strings.Contains(output, "bbox_pct=[10.00,20.00,30.00,40.00]") {
+			t.Fatalf("formatted response omitted related locations or duplicated the body: %s", output)
+		}
+	}
+	plain := []Result{{Source: "s", Doc: "plain.tex", Kind: "source", Text: "plain body"}}
+	if got := formatResults(plain); got != "s:plain.tex\nplain body" {
+		t.Fatalf("unpaired legacy text changed: %q", got)
+	}
+
+	schema := Schema()
+	configProps := schema["config"].(map[string]any)["properties"].(map[string]any)
+	sourceProps := configProps["sources"].(map[string]any)["items"].(map[string]any)["properties"].(map[string]any)
+	publication := sourceProps["publications"].(map[string]any)
+	if !strings.Contains(publication["description"].(string), "Explicitly pairs") {
+		t.Fatalf("publication config description missing: %#v", publication)
+	}
+	response := schema["response"].(map[string]any)["oneOf"].([]any)[0].(map[string]any)
+	resultProps := response["properties"].(map[string]any)["results"].(map[string]any)["items"].(map[string]any)["properties"].(map[string]any)
+	related := resultProps["related"].(map[string]any)
+	method := related["items"].(map[string]any)["properties"].(map[string]any)["method"].(map[string]any)
+	if !reflect.DeepEqual(method["enum"], []string{"text_match"}) || !strings.Contains(method["description"].(string), "not an exact") {
+		t.Fatalf("related method schema does not state its precision: %#v", method)
+	}
+}
+
+func TestRelatedLocationsSurviveBothWireProtocolsAndBBoxProjection(t *testing.T) {
+	pct := [4]float64{10, 20, 30, 40}
+	location := RelatedLocation{Source: "manuals", Doc: "body/chapter.tex", Kind: "source", StartLine: 156, EndLine: 210, Method: "text_match"}
+	pdfLocation := RelatedLocation{Source: "manuals", Doc: "manual.pdf", Kind: "pdf", Page: 157, BBoxPct: &pct, Method: "text_match"}
+	for _, version := range []string{Version, CompactVersion} {
+		r := Response{Version: version, OK: true, Mode: "search", Results: []Result{{Source: "manuals", Doc: "body/chapter.tex", Kind: "source", StartLine: 156, EndLine: 210, Text: "source body", Related: []RelatedLocation{pdfLocation, location}}}, Images: []Image{}}
+		b, err := json.Marshal(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var wire struct {
+			Results []struct {
+				Related []RelatedLocation `json:"related"`
+			} `json:"results"`
+		}
+		if err = json.Unmarshal(b, &wire); err != nil {
+			t.Fatal(err)
+		}
+		if len(wire.Results) != 1 || len(wire.Results[0].Related) != 2 || wire.Results[0].Related[0].Page != 157 || wire.Results[0].Related[1].StartLine != 156 {
+			t.Fatalf("related coordinates missing from %s response: %s", version, b)
+		}
+	}
+	projected := []Result{{Related: []RelatedLocation{pdfLocation}}}
+	projectResults(projected, 2, false)
+	if projected[0].Related[0].BBoxPct != nil {
+		t.Fatalf("bbox false did not project related geometry: %#v", projected[0].Related)
+	}
+}
