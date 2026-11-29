@@ -361,7 +361,7 @@ func (l *Library) scan(ctx context.Context, sources []Source, scope string) ([]s
 	var files []sourceFile
 	var total int64
 	for _, s := range sources {
-		e = filepath.WalkDir(s.Root, func(p string, entry fs.DirEntry, err error) error {
+		e = walkScoped(s.Root, scope, filepath.WalkDir, func(p string, entry fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -435,6 +435,34 @@ func (l *Library) scan(ctx context.Context, sources []Source, scope string) ([]s
 		return files[i].doc < files[j].doc
 	})
 	return files, nil
+}
+
+// walkScoped prunes directories outside scope (already cleaned by scan) and
+// tolerates only transient descendant ENOENT errors; it provides no snapshot.
+func walkScoped(root, scope string, walk func(string, fs.WalkDirFunc) error, visit fs.WalkDirFunc) error {
+	return walk(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			if filepath.Clean(path) != filepath.Clean(root) && errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			return err
+		}
+		if entry.IsDir() && scope != "." {
+			rel, relErr := filepath.Rel(root, path)
+			if relErr != nil {
+				return relErr
+			}
+			rel = filepath.ToSlash(rel)
+			if !scopeRelated(rel, scope) {
+				return fs.SkipDir
+			}
+		}
+		return visit(path, entry, nil)
+	})
+}
+
+func scopeRelated(doc, scope string) bool {
+	return doc == "." || doc == scope || strings.HasPrefix(doc, scope+"/") || strings.HasPrefix(scope, doc+"/")
 }
 
 // readFile uses Go's rooted filesystem API so a concurrent symlink replacement

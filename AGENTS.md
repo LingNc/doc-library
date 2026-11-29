@@ -32,6 +32,8 @@
 
 ### 当前进度
 
+- 2026-11-29根据compare-figure图11.86旧记录定位grep临时目录竞态：指定Lua doc时scan仍WalkDir全部root，无关.AGENTS.md.*.tmpdir在原子编辑后消失导致ENOENT整次失败。通用scan改用按已清理scope剪枝的walkScoped，仅忽略扫描子项的ErrNotExist，root缺失/权限/I/O错误仍报；allowlist/exclude/符号链接/保留路径与缓存namespace不变。确定性注入walker及真实范围/取消/符号链接回归、核心race/vet和全仓test/vet/LinuxCLIbuild通过。宿主临时modfile接入documents24.514s/app93.039s/vet/build通过，原grep、TeX156–210、PDF125及混合search实调通过。修复当前仅本地源码和联调程序，未推送；compare正式模块仍固定232d27c，不冒称已升级公共依赖。用户本轮指定子代理优先gpt-6-luna/Atria Dawn，实际Luna完成核心修复、主线审查。README/contract补PDF与TeX独立索引、关键词排序、无跨格式去重/SyncTeX及源码按行精读说明，不擅自增加源码优先策略。
+
 - 本轮共享经验代码/说明b132bd3、232d27c已获明确授权推送，compare-figure正式固定remote pseudo v0.0.0-20261128105755-232d27c81bf4并真实下载/构建成功；Go公共sum服务返回其连接GitHub失败的404，单次GOPROXYdirect/GOSUMDBoff下载，已将47个模块文件逐字节与已发布Git提交核对一致并记录h1。正式依赖无相邻replace，独立导出验收由宿主记录；不把Git内容核验称sumdb成功。后续默认仍需新授权才能推送。
 
 - 笔记写入能力已实现并冻结为 `doc-library-notes/1`：Source.notes_dir为空时只读，非空时仅授权源根内通过include/exclude/extensions的Markdown CRUD。Go API `Library.Note`/独立`NoteSchema`与CLI `doc-library note`共用实现；revision SHA-256防陈旧覆盖，软删除保留`.history`归档/墓碑。笔记是共享本地目录内容，无所有者认证或远程用户隔离；列表不含正文，保存不提升检索频次。README、调用契约、经验笔记指南及独立YAML配置示例已同步。验收范围：全仓`go test ./...`与`go vet ./...`、核心包`go test -race`、Windows amd64核心测试交叉编译（未在Windows运行）、Linux CLI build；CLI常规测试通过，不宣称CLI race已运行。文档变更阶段不重复运行代码测试。

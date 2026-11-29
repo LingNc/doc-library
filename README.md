@@ -6,6 +6,12 @@
 
 提供 `search/read/view/list/find/grep/frequent`，另有 `index/status/schema`。支持多来源、类型过滤、正则、匹配方式、结果数量和正文预算；响应带定位与截断信息，显式查看时才生成图像。独立Go库/CLI支持v1兼容默认和显式v2紧凑wire响应，bbox按需输出；本地API、CLI和真实PDF实验已验证。compare-figure 已单独默认v2，并通过固定远程提交接入和独立源码包构建、查询验收。
 
+## PDF、文档源码与检索结果
+
+同一手册的 PDF 和 TeX 是独立文件：PDF 通过 Poppler `pdftotext -bbox-layout` 提取文字和物理页／区域，TeX、Lua、Markdown 等按原始 UTF-8 文本与行号读取。不编译 TeX，不做 OCR，也没有预埋的 PDF→TeX 源映射。`search` 使用关键词段落评分，不是向量语义检索；默认混合两类结果，同分按来源、路径、页码／行号排序，没有 PDF 或源码优先策略。去重只针对同文件同位置，不能自动把 PDF 和对应 TeX 合并。
+
+查 API 和复制示例代码时，可用 `kinds:["source"]`／`extensions:[".tex",".lua"]` 缩小独立库查询，命中后用 `read` 的 `start_line/end_line` 保留换行精读。需要看排版、公式效果与图示时，再读／查看 PDF。完整调用与定位边界见[调用契约](docs/contract.md#模式与定位)。
+
 ## 快速开始
 
 ```bash

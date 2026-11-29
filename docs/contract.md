@@ -57,6 +57,20 @@ Go API 为 `Library.Note(context.Context, NoteRequest) (NoteResponse, error)`，
 
 请求以 `source` 选择单一来源，或 `sources` 选择多个来源，两者互斥；不填则在配置范围内查询。`kinds:["source"]` 或 `["pdf"]` 与 `extensions:[".md",".tex"]` 在提取前过滤，可让源码检索不触发无关PDF初始化；它们进一步缩小配置授权范围。用 `limit/offset` 分页，用 `snippet_chars/max_chars` 控制文字预算。响应 `truncated` 与 `warnings` 明确提示预算截断，`next_offset` 提供后续位置；有后续位置不代表已计算准确的全库总命中数。预算截断、缺字或无法提取的内容不得被描述为完整原文。
 
+### PDF 和源码如何参与检索
+
+PDF、TeX、Lua、Markdown 等均按实际文件独立索引，`source` 表示配置的资料集合，`kind:"source"` 表示文本文件，并非 PDF 的源映射。PDF 使用 Poppler `pdftotext -bbox-layout -enc UTF-8` 从 PDF 内的文字与排版坐标提取页／段落；不运行 TeX、不做 OCR，不使用预编译 SyncTeX。源码以 UTF-8 字节加载，保留可按行读取的文本。首次提取和内容变化后重提取；未变化的提取结果可复用缓存。
+
+`search` 是关键词段落检索，不是 embedding 或理解 TeX 结构的语义检索。源码按空行分段并受段长上限约束，PDF按文字块与几何位置分段；默认匹配方式 `any`，命中词数以及完整查询串匹配参与评分，再乘来源 `weight`。结果按分数降序，同分按来源ID、文档路径、物理页与行号排列；不内置 PDF／源码优先，使用频次由独立 `frequent` 模式提供，不参与普通搜索评分。路径字典序可能让 PDF 在同分时早于 `doc/src/` 中的源码，不代表 PDF 更权威。
+
+相邻 PDF 命中可在同文件同页合并，去重按文档、类型、页与范围身份进行；不跨 PDF／TeX 或不同语言文件判定内容相同。搜索摘要会压缩空白并可能截断，不能用它代替完整代码；`read` 源文件按行保留换行，PDF文字仍可能包含版面抽取造成的断行、连字或符号顺序差异。需要准确代码时先定位实际源码再按行读，需要图示／排版效果时使用PDF `view`。
+
+```json
+{"mode":"read","source":"manuals","doc":"doc/src/chapter.tex","start_line":156,"end_line":210,"max_chars":8000}
+```
+
+上述是独立的源码请求；不能把 PDF 的 `page:125` 自动当作 TeX 第125行，也不会随PDF结果返回推测的源路径。精确 PDF→源文件行映射需要同次构建生成且与PDF绑定的额外信息，当前没有该接口。
+
 ## CLI与JSON输入
 
 ```bash
